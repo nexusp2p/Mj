@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>EAGLE-EYE FORENSIC COMMAND</title>
+    <script src="https://js.paystack.co/v1/inline.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root { --neon: #00ffcc; --bg: #010409; --panel: #0d1117; --danger: #f85149; --text: #c9d1d9; --radar-line: rgba(0, 255, 204, 0.15); }
+        * { box-sizing: border-box; font-family: 'Courier New', monospace; margin: 0; padding: 0; }
+        body { background: var(--bg); color: var(--text); overflow-x: hidden; padding-bottom: 100px; }
+        .glass { background: var(--panel); border: 1px solid #30363d; padding: 20px; border-radius: 12px; margin: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.6); }
+        input { width: 100%; padding: 15px; margin: 10px 0; background: #000; border: 1px solid #30363d; color: var(--neon); border-radius: 8px; outline: none; display: block; }
+        .btn-main { background: var(--neon); color: #000; padding: 18px; width: 100%; border: none; border-radius: 8px; font-weight: 900; cursor: pointer; text-transform: uppercase; letter-spacing: 2px; }
+
+        /* --- PROFESSIONAL RADAR UI --- */
+        #radar-ui { display:none; position:fixed; inset:0; background:radial-gradient(circle, #0d1117 0%, #010409 100%); z-index:99999; flex-direction:column; align-items:center; justify-content:center; }
+        .radar-box { position: relative; width: 280px; height: 280px; border: 2px solid #004433; border-radius: 50%; background: #000; overflow: hidden; margin-bottom: 25px; box-shadow: 0 0 40px rgba(0,255,204,0.1); }
+        .radar-sweep { position: absolute; width: 100%; height: 100%; background: conic-gradient(from 0deg, transparent 60%, rgba(0, 255, 204, 0.4) 100%); border-radius: 50%; animation: sweep 3s linear infinite; z-index: 2; }
+        .radar-grid-h { position: absolute; top: 50%; width: 100%; height: 1px; background: var(--radar-line); z-index: 1; }
+        .radar-grid-v { position: absolute; left: 50%; height: 100%; width: 1px; background: var(--radar-line); z-index: 1; }
+        .radar-circle { position: absolute; top: 50%; left: 50%; border: 1px solid var(--radar-line); border-radius: 50%; transform: translate(-50%, -50%); }
+        @keyframes sweep { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .term { width: 85%; height: 160px; background: rgba(0,0,0,0.9); border: 1px solid #1f2428; padding: 15px; color: var(--neon); font-size: 11px; border-radius: 10px; overflow-y: auto; }
+
+        /* NAVIGATION & TABLES */
+        .nav { position: fixed; bottom: 0; width: 100%; background: #000; display: flex; justify-content: space-around; padding: 15px 0; border-top: 1px solid #333; z-index: 10000; }
+        .nav-item { color: #8b949e; font-size: 10px; font-weight: bold; cursor: pointer; text-align: center; }
+        .nav-item.active { color: var(--neon); }
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 10px; }
+        th { color: var(--danger); text-align: left; padding: 5px; border-bottom: 1px solid #333; }
+        td { padding: 8px 5px; border-bottom: 1px solid #1f2428; }
+        #toast { visibility: hidden; min-width: 250px; background: var(--neon); color: #000; padding: 16px; border-radius: 10px; position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); font-weight: bold; z-index: 100000; text-align: center; }
+        #toast.show { visibility: visible; }
+    </style>
+</head>
+<body onload="checkSession()">
+
+<div id="toast">SYSTEM READY</div>
+
+<div id="radar-ui">
+    <div style="color:var(--neon); margin-bottom:15px; font-weight:900; letter-spacing:4px;">INTERCEPTING SATELLITE...</div>
+    <div class="radar-box">
+        <div class="radar-sweep"></div>
+        <div class="radar-grid-h"></div>
+        <div class="radar-grid-v"></div>
+        <div class="radar-circle" style="width:100px; height:100px;"></div>
+        <div class="radar-circle" style="width:200px; height:200px;"></div>
+    </div>
+    <div class="term" id="term-log"></div>
+</div>
+
+<div id="ui-login" style="height:100vh; display:flex; flex-direction:column; justify-content:center; padding:20px; text-align:center;">
+    <h1 onclick="admTrig()" style="color:var(--neon); font-size:42px; letter-spacing:10px; cursor:pointer;">EAGLE-EYE</h1>
+    <p style="font-size:10px; color:#8b949e; margin-bottom:30px;">FORENSIC GSM TRIANGULATION</p>
+    <div class="glass">
+        <input type="tel" id="uid" placeholder="NODE ID (PHONE NUMBER)">
+        <div style="display:flex; align-items:center; gap:10px; margin: 15px 0; font-size:10px; text-align:left;">
+            <input type="checkbox" id="tc" style="width:18px; height:18px;"> <span>ACCEPT FORENSIC DISCLOSURE PROTOCOLS</span>
+        </div>
+        <button class="btn-main" onclick="login(false)">INITIALIZE GATEWAY</button>
+    </div>
+</div>
+
+<div id="m-prompt" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.98); z-index:99999; align-items:center; justify-content:center;">
+    <div class="glass" style="width:85%; border-color:var(--danger);">
+        <h3 style="color:var(--danger); margin-bottom:15px;">ROOT ACCESS LOGIN</h3>
+        <input type="email" id="adm-e" placeholder="ADMIN EMAIL">
+        <input type="password" id="adm-p" placeholder="SECURITY KEY">
+        <button class="btn-main" style="background:var(--danger); color:#fff;" onclick="authAdmin()">ESTABLISH ROOT LINK</button>
+    </div>
+</div>
+
+<div id="ui-app" style="display:none;">
+    <div class="glass" style="background:var(--neon); color:#000; border:none;">
+        <marquee id="broad" style="font-weight:bold; font-size:11px;"></marquee>
+        <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-top:10px;">
+            <div><small>CREDIT RESERVE</small><br><span id="cur" style="font-size:20px;"></span><span id="bal" style="font-size:32px; font-weight:bold;">0.00</span></div>
+            <div id="nid-display" style="font-size:10px; font-weight:bold;"></div>
+        </div>
+    </div>
+
+    <div id="t-rec" class="tab-content">
+        <h4 style="margin-left:15px; color:var(--neon)">[ TRACE UNIT ]</h4>
+        <div class="glass">
+            <input type="text" id="imei" placeholder="TARGET IMEI">
+            <div style="display:flex; gap:10px;"><input type="number" id="mcc" placeholder="MCC"><input type="number" id="mnc" placeholder="MNC"></div>
+            <div style="display:flex; gap:10px;"><input type="number" id="lac" placeholder="LAC"><input type="number" id="cid" placeholder="CELL ID"></div>
+            <button class="btn-main" onclick="runTrace()">EXECUTE EXTRACTION</button>
+        </div>
+    </div>
+
+    <div id="t-wal" class="tab-content" style="display:none;">
+        <h4 style="margin-left:15px; color:var(--neon)">[ FINANCIAL NODE ]</h4>
+        <div class="glass">
+            <input type="number" id="p-amt" placeholder="AMOUNT">
+            <button class="btn-main" onclick="pPay()" style="background:#fff;">AUTO-FUND (PAYSTACK)</button>
+            <div style="font-size:11px; margin:20px 0; color:#8b949e; text-align:center;">--- MANUAL FUNDING ---</div>
+            <div style="font-size:11px; color:#8b949e; margin-bottom:15px;">
+                BANK: <b id="db-n" style="color:#fff"></b> | ACC: <b id="db-a" style="color:var(--neon)"></b><br>
+                USDT: <small id="db-u" style="color:var(--neon)"></small>
+            </div>
+            <input type="number" id="m-amt" placeholder="AMOUNT"><input type="text" id="m-tx" placeholder="TX REFERENCE">
+            <button class="btn-main" onclick="sProof()" style="background:none; border:1px solid var(--neon); color:var(--neon);">SUBMIT PROOF</button>
+        </div>
+    </div>
+
+    <div id="t-adm" class="tab-content" style="display:none;">
+        <h4 style="color:var(--danger); margin-left:15px;">[ COMMAND CENTER ]</h4>
+        <div class="glass" style="border-color:var(--danger); overflow-x:auto;">
+            <table><thead><tr><th>NODE</th><th>AMT</th><th>REF</th><th>ACTION</th></tr></thead><tbody id="pb"></tbody></table>
+        </div>
+        <div class="glass" style="border-color:var(--danger);">
+            <input id="c-bn" placeholder="BANK NAME"><input id="c-ba" placeholder="BANK ACC">
+            <input id="c-br" placeholder="BROADCAST"><input id="c-us" placeholder="USDT ADDR">
+            <div style="display:flex; gap:10px;"><input type="number" id="c-ng" placeholder="FEE NGN"><input type="number" id="c-uf" placeholder="FEE USD"></div>
+            <button class="btn-main" style="background:var(--danger); color:#fff;" onclick="saveConfig()">SAVE GLOBAL OVERWRITE</button>
+        </div>
+    </div>
+</div>
+
+<div class="nav" id="nav-bar" style="display:none;">
+    <div class="nav-item active" id="nav-rec" onclick="nv('rec', this)">TRACE</div>
+    <div class="nav-item" id="nav-wal" onclick="nv('wal', this)">WALLET</div>
+    <div id="an" class="nav-item" style="color:var(--danger); display:none;" onclick="nv('adm', this)">ADMIN</div>
+    <div class="nav-item" onclick="lo()">EXIT</div>
+</div>
+
+<script>
+    let GAS = "https://script.google.com/macros/s/AKfycbwLb4-xruyqFHcJI4ycxJD4rC4GOqDJpJW7RI02CSia428775fnDc9Fi2bYaMWrnc702w/exec"; 
+    let PK = ""; let UID = ""; let clks = 0;
+
+    function toast(m){ let x=document.getElementById("toast"); x.innerText=m; x.className="show"; setTimeout(()=>x.className="",3000); }
+    function admTrig(){ clks++; if(clks>=6){ document.getElementById('m-prompt').style.display='flex'; clks=0; } }
+
+    async function login(bypass=false){
+        if(!bypass && !document.getElementById('tc').checked) return toast("TERMS REQUIRED");
+        UID = document.getElementById('uid').value || localStorage.getItem('e_uid');
+        if(!UID) return;
+        const r = await fetch(`${GAS}?action=login&phone=${encodeURIComponent(UID)}`).then(r=>r.json());
+        localStorage.setItem('e_uid', UID);
+        document.getElementById('ui-login').style.display='none';
+        document.getElementById('ui-app').style.display='block';
+        document.getElementById('nav-bar').style.display='flex';
+        document.getElementById('bal').innerText = r.bal.toFixed(2);
+        document.getElementById('cur').innerText = r.curr==="USD"?"$":"₦";
+        document.getElementById('db-n').innerText = r.config.Bank_Name;
+        document.getElementById('db-a').innerText = r.config.Bank_Acc;
+        document.getElementById('db-u').innerText = r.config.USDT;
+        document.getElementById('broad').innerText = "SYSTEM STATUS: " + r.config.Broadcast;
+        document.getElementById('nid-display').innerText = "NODE:"+UID;
+        PK = r.ps;
+        if(localStorage.getItem('ae')){
+            document.getElementById('an').style.display='block';
+            document.getElementById('nav-rec').style.display='none';
+            document.getElementById('nav-wal').style.display='none';
+            nv('adm', document.getElementById('an'));
+        }
+    }
+
+    async function authAdmin(){
+        let e=document.getElementById('adm-e').value, p=document.getElementById('adm-p').value;
+        const res = await fetch(`${GAS}?action=admin_login&email=${e}&pass=${p}`).then(r=>r.json());
+        if(res.status==="AUTHORIZED"){
+            localStorage.setItem('ae',e); localStorage.setItem('ap',p);
+            document.getElementById('m-prompt').style.display='none';
+            login(true); // ADMIN BYPASS GRANTED
+        } else toast("UNAUTHORIZED");
+    }
+
+    async function runTrace(){
+        const im = document.getElementById('imei').value; if(!im) return toast("IMEI REQUIRED");
+        document.getElementById('radar-ui').style.display='flex';
+        const log = document.getElementById('term-log'); log.innerHTML = "";
+        const lines = ["> UPLINK SECURED...", "> SNIFFING PACKETS...", "> TRIANGULATING CELLS...", "> BYPASSING NETWORK...", "> DOWNLOADING DOSSIER..."];
+        let l=0; let itv = setInterval(()=>{ if(l<lines.length){ log.innerHTML+=`<div>${lines[l]}</div>`; l++; } else clearInterval(itv); }, 1500);
+
+        const q = `&phone=${UID}&imei=${im}&mcc=${document.getElementById('mcc').value}&mnc=${document.getElementById('mnc').value}&lac=${document.getElementById('lac').value}&cid=${document.getElementById('cid').value}`;
+        const res = await fetch(`${GAS}?action=forensic_search`+q).then(r=>r.json());
+        if(res.status==="SUCCESS"){
+            setTimeout(()=>{
+                const { jsPDF } = window.jspdf; const doc = new jsPDF();
+                doc.setFillColor(13,17,23); doc.rect(0,0,210,297,'F');
+                doc.setTextColor(0,255,204); doc.text("FORENSIC DOSSIER - "+res.imei, 20, 30);
+                doc.setTextColor(255,255,255); doc.text("ADDR: "+res.address, 20, 50, {maxWidth:170});
+                doc.save(`DOSSIER_${res.imei}.pdf`);
+                document.getElementById('radar-ui').style.display='none'; login(true);
+            }, 8000);
+        } else { toast(res.status); document.getElementById('radar-ui').style.display='none'; }
+    }
+
+    async function sProof(){
+        await fetch(`${GAS}?action=submit_proof&phone=${UID}&amount=${document.getElementById('m-amt').value}&txid=${document.getElementById('m-tx').value}`);
+        toast("PROOF SENT");
+    }
+
+    function nv(t,e){
+        document.querySelectorAll('.tab-content').forEach(c=>c.style.display='none');
+        document.getElementById('t-'+t).style.display='block';
+        document.querySelectorAll('.nav-item').forEach(i=>i.classList.remove('active')); e.classList.add('active');
+        if(t==='adm') loadP();
+    }
+
+    async function loadP(){
+        const r = await fetch(`${GAS}?action=get_pending&email=${localStorage.getItem('ae')}&pass=${localStorage.getItem('ap')}`).then(r=>r.json());
+        let b=document.getElementById('pb'); b.innerHTML="";
+        r.logs.forEach((l,i)=>{ if(l[5]==="PENDING") b.innerHTML+=`<tr><td>${l[1]}</td><td>${l[2]}</td><td>${l[4]}</td><td><button onclick="proc(${i})">APPROVE</button></td></tr>`; });
+    }
+
+    async function proc(i){ await fetch(`${GAS}?action=process_proof&email=${localStorage.getItem('ae')}&pass=${localStorage.getItem('ap')}&row=${i}&decision=APPROVE`); loadP(); toast("FUNDED"); }
+    function pPay(){ let a=document.getElementById('p-amt').value; PaystackPop.setup({key:PK,email:UID+"@e.com",amount:a*100,callback:()=>login(true)}).openIframe(); }
+    function saveConfig(){ const q=`&email=${localStorage.getItem('ae')}&pass=${localStorage.getItem('ap')}&fee_ngn=${document.getElementById('c-ng').value}&fee_usd=${document.getElementById('c-uf').value}&bank_name=${document.getElementById('c-bn').value}&bank_acc=${document.getElementById('c-ba').value}&usdt=${document.getElementById('c-us').value}&broadcast=${document.getElementById('c-br').value}`; fetch(`${GAS}?action=update_settings`+q).then(()=>toast("SETTINGS UPDATED")); }
+    function checkSession(){ if(localStorage.getItem('e_uid')) login(true); }
+    function lo(){ localStorage.clear(); location.reload(); }
+</script>
+</body>
+</html>
